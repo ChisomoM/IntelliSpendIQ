@@ -389,9 +389,14 @@ class TransactionRepository {
     DateTime? from,
     DateTime? to,
     int limit = 200,
+    bool includePlanned = false,
   }) {
     final t = _db.transactions;
     var predicate = t.userId.equals(userId) & t.deletedAt.isNull();
+
+    if (!includePlanned) {
+      predicate = predicate & t.status.equals(TxStatus.planned.dbName).not();
+    }
 
     final trimmedQuery = query?.trim();
     if (trimmedQuery != null && trimmedQuery.isNotEmpty) {

@@ -15,6 +15,7 @@ class TransactionsState extends Equatable {
     this.dateFrom,
     this.dateTo,
     this.direction,
+    this.includePlanned = false,
   });
 
   final TransactionsStatus status;
@@ -37,6 +38,11 @@ class TransactionsState extends Equatable {
   /// `transactions` alone could not express.
   final TxDirection? direction;
 
+  /// Whether unpaid/scheduled entries (`TxStatus.planned`) are mixed
+  /// into the feed. Off by default — this list is "what I've actually
+  /// spent" unless the user opts into also seeing what's planned.
+  final bool includePlanned;
+
   bool get isEmpty => status == TransactionsStatus.loaded && feed.isEmpty;
 
   bool get hasFilters =>
@@ -45,7 +51,8 @@ class TransactionsState extends Equatable {
       accountId != null ||
       dateFrom != null ||
       dateTo != null ||
-      direction != null;
+      direction != null ||
+      includePlanned;
 
   /// Filters set in the sheet rather than the chip row — the chip row
   /// shows its own state, so the sheet's badge should not light up for
@@ -54,7 +61,8 @@ class TransactionsState extends Equatable {
       categoryId != null ||
       accountId != null ||
       dateFrom != null ||
-      dateTo != null;
+      dateTo != null ||
+      includePlanned;
 
   /// Transfers matching the account and date filters — transfers have
   /// no category or merchant, so a query or category filter excludes
@@ -148,6 +156,7 @@ class TransactionsState extends Equatable {
     bool clearDateTo = false,
     TxDirection? direction,
     bool clearDirection = false,
+    bool? includePlanned,
   }) {
     return TransactionsState(
       status: status ?? this.status,
@@ -161,6 +170,7 @@ class TransactionsState extends Equatable {
       dateFrom: clearDateFrom ? null : (dateFrom ?? this.dateFrom),
       dateTo: clearDateTo ? null : (dateTo ?? this.dateTo),
       direction: clearDirection ? null : (direction ?? this.direction),
+      includePlanned: includePlanned ?? this.includePlanned,
     );
   }
 
@@ -177,5 +187,6 @@ class TransactionsState extends Equatable {
     dateFrom,
     dateTo,
     direction,
+    includePlanned,
   ];
 }

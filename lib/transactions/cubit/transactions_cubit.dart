@@ -103,6 +103,11 @@ class TransactionsCubit extends Cubit<TransactionsState> {
     );
   }
 
+  void includePlannedChanged({required bool value}) {
+    emit(state.copyWith(includePlanned: value));
+    _resubscribe();
+  }
+
   void clearFilters() {
     _debounce?.cancel();
     emit(
@@ -113,6 +118,7 @@ class TransactionsCubit extends Cubit<TransactionsState> {
         clearDateFrom: true,
         clearDateTo: true,
         clearDirection: true,
+        includePlanned: false,
       ),
     );
     _resubscribe();
@@ -134,6 +140,7 @@ class TransactionsCubit extends Cubit<TransactionsState> {
           // The end date is inclusive from the user's point of view,
           // so widen the bound to the start of the following day.
           to: state.dateTo?.add(const Duration(days: 1)),
+          includePlanned: state.includePlanned,
         )
         .listen(
           (rows) {

@@ -4,9 +4,9 @@ import 'package:intellispendiq/design/design.dart';
 import 'package:intellispendiq/transactions/cubit/cubit.dart';
 import 'package:intl/intl.dart';
 
-/// Category, account, and date-range filters for the Activity list.
-/// Search and money in/out have their own controls above the list —
-/// this sheet is for the filters that need more room.
+/// Category, account, date-range, and planned-status filters for the
+/// Activity list. Search and money in/out have their own controls
+/// above the list — this sheet is for the filters that need more room.
 class TransactionFilterSheet extends StatelessWidget {
   const TransactionFilterSheet({super.key});
 
@@ -100,6 +100,15 @@ class TransactionFilterSheet extends StatelessWidget {
                       color: colors.onSurfaceVariant,
                     ),
               onTap: () => _pickDateRange(context, cubit, state),
+            ),
+            CheckboxListTile(
+              value: state.includePlanned,
+              onChanged: (value) =>
+                  cubit.includePlannedChanged(value: value ?? false),
+              title: const Text('Show planned'),
+              subtitle: const Text('Include unpaid, scheduled entries'),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
             ),
             const SizedBox(height: Space.x2),
             FilledButton(

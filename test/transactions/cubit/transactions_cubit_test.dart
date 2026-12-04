@@ -30,6 +30,7 @@ void main() {
     DateTime? at,
     String? categoryId,
     String? txAccountId,
+    TxStatus status = TxStatus.confirmed,
   }) async {
     await services.transactions.insertDraft(
       TransactionDraft(
@@ -42,7 +43,7 @@ void main() {
       ),
       accountId: txAccountId ?? accountId,
       idempotencyKey: 'test:${Ids.newId()}',
-      status: TxStatus.confirmed,
+      status: status,
     );
   }
 
@@ -184,6 +185,28 @@ void main() {
       expect(cubit.state.hasFilters, isFalse);
       expect(cubit.state.transactions, hasLength(2));
     });
+
+    test(
+      'planned entries are excluded until includePlannedChanged(true)',
+      () async {
+        final cubit = await cubitWith();
+        addTearDown(cubit.close);
+        await addTransaction(merchant: 'Shoprite');
+        await addTransaction(merchant: 'Work Transport', status: TxStatus.planned);
+
+        await cubit.subscribe();
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.state.transactions, hasLength(1));
+        expect(cubit.state.transactions.single.merchant, 'Shoprite');
+        expect(cubit.state.hasFilters, isFalse);
+
+        cubit.includePlannedChanged(value: true);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(cubit.state.transactions, hasLength(2));
+        expect(cubit.state.hasFilters, isTrue);
+      },
+    );
 
     test(
       'feed merges a linked transfer alongside ordinary transactions',
