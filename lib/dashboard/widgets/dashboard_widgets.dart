@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intellispendiq/app/cubit/cubit.dart';
 import 'package:intellispendiq/core/money.dart';
 import 'package:intellispendiq/dashboard/cubit/cubit.dart';
 import 'package:intellispendiq/data/repositories/transaction_repository.dart';
@@ -135,12 +137,41 @@ class SafeToSpendHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.x1),
-          MoneyText(
-            plan == null
-                ? totalSpent
-                : (isOverPlan ? totalSpent - plan : plan - totalSpent),
-            size: MoneySize.display,
-            color: isOverPlan ? AppColors.outflowD : onSurface,
+          BlocBuilder<BalanceVisibilityCubit, bool>(
+            builder: (context, hidden) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: MoneyText(
+                      plan == null
+                          ? totalSpent
+                          : (isOverPlan
+                                ? totalSpent - plan
+                                : plan - totalSpent),
+                      size: MoneySize.display,
+                      color: isOverPlan ? AppColors.outflowD : onSurface,
+                      masked: hidden,
+                    ),
+                  ),
+                  const SizedBox(width: Space.x1),
+                  IconButton(
+                    onPressed: () => context
+                        .read<BalanceVisibilityCubit>()
+                        .toggleUnawaited(),
+                    tooltip: hidden ? 'Show amounts' : 'Hide amounts',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: AppIcon(
+                      AppIcons.eye,
+                      size: 18,
+                      color: onSurfaceMuted,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           if (plan != null) ...[
             const SizedBox(height: Space.x2),

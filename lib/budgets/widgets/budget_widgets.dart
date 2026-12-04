@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intellispendiq/app/cubit/cubit.dart';
 import 'package:intellispendiq/budgets/cubit/cubit.dart';
 import 'package:intellispendiq/budgets/view/category_detail_page.dart';
 import 'package:intellispendiq/categories/widgets/widgets.dart';
@@ -254,19 +255,39 @@ class BudgetHeroCard extends StatelessWidget {
             style: AppTypography.chipOverline(color: onSurfaceMuted),
           ),
           const SizedBox(height: Space.x1),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Flexible(
-                child: MoneyText(
-                  plannedMinor,
-                  size: MoneySize.display,
-                  color: onSurface,
-                ),
-              ),
-              const SizedBox(width: Space.x1),
-              AppIcon(AppIcons.edit, size: 18, color: onSurfaceMuted),
-            ],
+          BlocBuilder<BalanceVisibilityCubit, bool>(
+            builder: (context, hidden) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: MoneyText(
+                      plannedMinor,
+                      size: MoneySize.display,
+                      color: onSurface,
+                      masked: hidden,
+                    ),
+                  ),
+                  const SizedBox(width: Space.x1),
+                  IconButton(
+                    onPressed: () => context
+                        .read<BalanceVisibilityCubit>()
+                        .toggleUnawaited(),
+                    tooltip: hidden ? 'Show amounts' : 'Hide amounts',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: AppIcon(
+                      AppIcons.eye,
+                      size: 18,
+                      color: onSurfaceMuted,
+                    ),
+                  ),
+                  const SizedBox(width: Space.x1),
+                  AppIcon(AppIcons.edit, size: 18, color: onSurfaceMuted),
+                ],
+              );
+            },
           ),
           const SizedBox(height: Space.x2),
           ProgressMeter(

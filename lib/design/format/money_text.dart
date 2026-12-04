@@ -30,6 +30,7 @@ class MoneyText extends StatelessWidget {
     this.amountMinor, {
     this.size = MoneySize.row,
     this.color,
+    this.masked = false,
     super.key,
   }) : isInflow = null;
 
@@ -52,6 +53,13 @@ class MoneyText extends StatelessWidget {
   /// unsigned/signed behaviour above.
   final Color? color;
 
+  /// When true, renders a fixed-width dot mask instead of the figure.
+  /// Fixed rather than scaled to the real string: a masked balance
+  /// must not leak its digit count through the dot count. Callers opt
+  /// in per instance — this stays off by default so a transaction
+  /// row never masks just because a screen's hero figure does.
+  final bool masked;
+
   @override
   Widget build(BuildContext context) {
     final moneyColors = Theme.of(context).extension<MoneyColors>();
@@ -66,6 +74,10 @@ class MoneyText extends StatelessWidget {
       MoneySize.row => AppTypography.rowAmount(color: resolvedColor),
       MoneySize.meta => AppTypography.metaAmount(color: resolvedColor),
     };
+
+    if (masked) {
+      return Text('${Money.defaultSymbol}••••', style: style);
+    }
 
     final text = isInflow == null
         ? Money.display(amountMinor)

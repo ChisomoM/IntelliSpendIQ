@@ -140,6 +140,10 @@ class App extends StatelessWidget {
             create: (_) => ThemeCubit(services.settings)..loadUnawaited(),
           ),
           BlocProvider(
+            create: (_) =>
+                BalanceVisibilityCubit(services.settings)..loadUnawaited(),
+          ),
+          BlocProvider(
             create: (_) => IdentityCubit(
               identity: services.identity,
               license: services.license,
