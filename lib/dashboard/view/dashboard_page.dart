@@ -8,12 +8,14 @@ import 'package:intellispendiq/dashboard/widgets/widgets.dart';
 import 'package:intellispendiq/data/repositories/account_repository.dart';
 import 'package:intellispendiq/data/repositories/budget_period_repository.dart';
 import 'package:intellispendiq/data/repositories/category_repository.dart';
+import 'package:intellispendiq/data/repositories/held_fund_repository.dart';
 import 'package:intellispendiq/data/repositories/raw_capture_repository.dart';
 import 'package:intellispendiq/data/repositories/savings_goal_repository.dart';
 import 'package:intellispendiq/data/repositories/shopping_trip_repository.dart';
 import 'package:intellispendiq/data/repositories/transaction_repository.dart';
 import 'package:intellispendiq/data/repositories/wishlist_repository.dart';
 import 'package:intellispendiq/design/design.dart';
+import 'package:intellispendiq/held_funds/view/held_funds_page.dart';
 import 'package:intellispendiq/home/cubit/cubit.dart';
 import 'package:intellispendiq/review/review.dart';
 import 'package:intellispendiq/savings_goals/view/savings_goals_page.dart';
@@ -38,6 +40,7 @@ class DashboardPage extends StatelessWidget {
             accounts: context.read<AccountRepository>(),
             savingsGoals: context.read<SavingsGoalRepository>(),
             wishlist: context.read<WishlistRepository>(),
+            heldFunds: context.read<HeldFundRepository>(),
           )..loadUnawaited(),
         ),
         BlocProvider(
@@ -130,6 +133,14 @@ class DashboardView extends StatelessWidget {
                       ).push<void>(ReviewInboxPage.route()),
                     ),
                   ],
+                  if (state.heldFundsDipMinor > 0) ...[
+                    const SizedBox(height: Space.x1),
+                    HeldFundsDipBanner(
+                      dipMinor: state.heldFundsDipMinor,
+                      onTap: () =>
+                          Navigator.of(context).push<void>(HeldFundsPage.route()),
+                    ),
+                  ],
                   const SizedBox(height: Space.sectionGap),
                   AccountBalanceStrip(
                     accounts: state.accounts,
@@ -162,6 +173,13 @@ class DashboardView extends StatelessWidget {
                         .cartTotalMinor,
                     onOpenShopping: () =>
                         Navigator.of(context).push<void>(ShoppingPage.route()),
+                    heldFundCount: state.openHeldFunds.length,
+                    heldFundRemainingMinor: state.heldFundsRemainingTotalMinor,
+                    onOpenHeldFunds: state.heldFunds.isEmpty
+                        ? null
+                        : () => Navigator.of(
+                            context,
+                          ).push<void>(HeldFundsPage.route()),
                   ),
                   const SizedBox(height: Space.sectionGap),
                   CategoryBreakdownCard(

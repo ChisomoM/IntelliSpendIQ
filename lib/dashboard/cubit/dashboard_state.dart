@@ -46,6 +46,8 @@ class DashboardState extends Equatable {
     this.savingsGoals = const [],
     this.savingsGoalsSaved = const {},
     this.wishlistItems = const [],
+    this.heldFunds = const [],
+    this.heldFundsRemaining = const {},
   });
 
   /// Active budget window for home totals.
@@ -91,8 +93,35 @@ class DashboardState extends Equatable {
   /// Every wishlist item, for the Planning tile.
   final List<WishlistItem> wishlistItems;
 
+  /// Every held fund — settled ones included, so a fund that was just
+  /// settled doesn't vanish from a list mid-view.
+  final List<HeldFund> heldFunds;
+
+  /// Each open fund's live remaining total, keyed by account — see
+  /// `HeldFundRepository.watchRemainingByAccount`.
+  final Map<String, int> heldFundsRemaining;
+
   int get savingsGoalsSavedTotalMinor =>
       savingsGoalsSaved.values.fold(0, (sum, value) => sum + value);
+
+  List<HeldFund> get openHeldFunds =>
+      heldFunds.where((f) => f.status == HeldFundStatus.open).toList();
+
+  int get heldFundsRemainingTotalMinor =>
+      heldFundsRemaining.values.fold(0, (sum, value) => sum + value);
+
+  /// How much, across every account, the real balance has fallen short
+  /// of what's held in it — the reminder's trigger. Zero means nobody's
+  /// held money has been dipped into.
+  int get heldFundsDipMinor {
+    var dip = 0;
+    for (final entry in heldFundsRemaining.entries) {
+      final balance = accountBalances[entry.key] ?? 0;
+      final held = entry.value;
+      if (balance < held) dip += held - balance;
+    }
+    return dip;
+  }
 
   /// Stored label, `DD/MM/YYYY – DD/MM/YYYY`.
   String get periodLabel => budgetPeriod?.label ?? '';
@@ -265,6 +294,8 @@ class DashboardState extends Equatable {
     List<SavingsGoal>? savingsGoals,
     Map<String, int>? savingsGoalsSaved,
     List<WishlistItem>? wishlistItems,
+    List<HeldFund>? heldFunds,
+    Map<String, int>? heldFundsRemaining,
   }) {
     return DashboardState(
       budgetPeriod: budgetPeriod ?? this.budgetPeriod,
@@ -281,6 +312,8 @@ class DashboardState extends Equatable {
       savingsGoals: savingsGoals ?? this.savingsGoals,
       savingsGoalsSaved: savingsGoalsSaved ?? this.savingsGoalsSaved,
       wishlistItems: wishlistItems ?? this.wishlistItems,
+      heldFunds: heldFunds ?? this.heldFunds,
+      heldFundsRemaining: heldFundsRemaining ?? this.heldFundsRemaining,
     );
   }
 
@@ -300,5 +333,7 @@ class DashboardState extends Equatable {
     savingsGoals,
     savingsGoalsSaved,
     wishlistItems,
+    heldFunds,
+    heldFundsRemaining,
   ];
 }

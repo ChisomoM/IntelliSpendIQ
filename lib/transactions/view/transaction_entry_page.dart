@@ -9,6 +9,7 @@ import 'package:intellispendiq/categories/categories.dart';
 import 'package:intellispendiq/data/repositories/account_repository.dart';
 import 'package:intellispendiq/data/repositories/budget_period_repository.dart';
 import 'package:intellispendiq/data/repositories/category_repository.dart';
+import 'package:intellispendiq/data/repositories/held_fund_repository.dart';
 import 'package:intellispendiq/data/repositories/label_repository.dart';
 import 'package:intellispendiq/data/repositories/payee_repository.dart';
 import 'package:intellispendiq/data/repositories/raw_capture_repository.dart';
@@ -26,6 +27,7 @@ import 'package:intellispendiq/transactions/cubit/cubit.dart';
 // Imported directly rather than through the widgets barrel: that
 // barrel also exports the tile, which imports this file back.
 import 'package:intellispendiq/transactions/widgets/convert_to_transfer_sheet.dart';
+import 'package:intellispendiq/transactions/widgets/hold_for_someone_sheet.dart';
 import 'package:intellispendiq/transactions/widgets/raw_source_sheet.dart';
 import 'package:intl/intl.dart';
 
@@ -107,6 +109,12 @@ class _TransactionEntryViewState extends State<TransactionEntryView> {
   late final TextEditingController _merchantController;
   late final TextEditingController _descriptionController;
 
+  /// Tracked separately from `widget.existing`, which is a snapshot
+  /// from when this page opened and never updates itself, so the
+  /// held-funds button can flip its label right after use without the
+  /// user having to leave and reopen this page.
+  String? _heldFundId;
+
   @override
   void initState() {
     super.initState();
@@ -114,6 +122,7 @@ class _TransactionEntryViewState extends State<TransactionEntryView> {
     _amountController = TextEditingController(text: state.amount);
     _merchantController = TextEditingController(text: state.merchant);
     _descriptionController = TextEditingController(text: state.description);
+    _heldFundId = widget.existing?.heldFundId;
   }
 
   @override
@@ -279,6 +288,46 @@ class _TransactionEntryViewState extends State<TransactionEntryView> {
     await ConvertToTransferSheet.show(context);
   }
 
+  Future<void> _holdForSomeone(BuildContext context) async {
+    final existing = widget.existing;
+    if (existing == null) return;
+    await HoldForSomeoneSheet.show(context, existing);
+    if (!context.mounted) return;
+    final refreshed = await context.read<TransactionRepository>().byId(
+      existing.id,
+    );
+    if (mounted) setState(() => _heldFundId = refreshed?.heldFundId);
+  }
+
+  Future<void> _removeFromHeldFunds(BuildContext context) async {
+    final existing = widget.existing;
+    final heldFundId = _heldFundId;
+    if (existing == null || heldFundId == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove from held funds?'),
+        content: const Text(
+          'This entry goes back to counting as your own income.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !context.mounted) return;
+    await context.read<HeldFundRepository>().release(existing.id);
+    if (mounted) setState(() => _heldFundId = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<TransactionEntryCubit>();
@@ -411,6 +460,21 @@ class _TransactionEntryViewState extends State<TransactionEntryView> {
                       onPressed: state.isSaving
                           ? null
                           : () => _thisWasATransfer(context),
+                    ),
+                  ],
+                  if (isEditing &&
+                      (_heldFundId != null ||
+                          state.direction == TxDirection.credit)) ...[
+                    const SizedBox(height: Space.x1),
+                    AppButton.tertiary(
+                      label: _heldFundId == null
+                          ? 'Hold for someone'
+                          : 'Remove from held funds',
+                      onPressed: state.isSaving
+                          ? null
+                          : () => _heldFundId == null
+                                ? _holdForSomeone(context)
+                                : _removeFromHeldFunds(context),
                     ),
                   ],
                 ],

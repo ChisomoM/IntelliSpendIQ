@@ -167,6 +167,7 @@ class TransactionRepository {
     receiptPath: row.receiptPath,
     payeeId: row.payeeId,
     periodId: row.periodId,
+    heldFundId: row.heldFundId,
   );
 
   Future<Transaction?> byId(String id) async {
@@ -578,6 +579,19 @@ class TransactionRepository {
   Future<void> confirm(String id) =>
       updateFields(id, status: TxStatus.confirmed);
 
+  /// Tags or untags this transaction against a [HeldFund] — see
+  /// [Transaction.heldFundId]. A dedicated method rather than another
+  /// [updateFields] argument, for the same reason [setReceiptPath] is:
+  /// "clear it" and "leave it alone" both need to be expressible.
+  Future<void> setHeldFund(String id, String? heldFundId) async {
+    await (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(
+      TransactionsCompanion(
+        heldFundId: Value(heldFundId),
+        updatedAt: Value(Iso.nowUtc()),
+      ),
+    );
+  }
+
   /// Confirmed, undismissed debit/credit pairs that look like a
   /// transfer between two of the user's own accounts — same amount, a
   /// different account on each side, transacted within [window] of
@@ -711,7 +725,8 @@ class TransactionRepository {
             t.deletedAt.isNull() &
             t.periodId.equals(periodId) &
             t.direction.equals(TxDirection.debit.name) &
-            t.status.equals(TxStatus.confirmed.dbName),
+            t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull(),
       )
       ..groupBy([t.categoryId])
       ..orderBy([OrderingTerm.desc(total)]);
@@ -744,6 +759,7 @@ class TransactionRepository {
             t.deletedAt.isNull() &
             t.direction.equals(TxDirection.debit.name) &
             t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull() &
             t.transactedAt.isBiggerOrEqualValue(from) &
             t.transactedAt.isSmallerThanValue(to),
       )
@@ -797,14 +813,17 @@ class TransactionRepository {
     return row.read(total) ?? 0;
   }
 
-  /// `confirmed`, or `confirmed` + `planned` when [includePlanned].
+  /// `confirmed`, or `confirmed` + `planned` when [includePlanned] —
+  /// and never money held for someone else, which must never count
+  /// toward the user's own spend or income.
   Expression<bool> _statusFilter(
     $TransactionsTable t, {
     required bool includePlanned,
   }) {
-    return includePlanned
+    final status = includePlanned
         ? t.status.isIn([TxStatus.confirmed.dbName, TxStatus.planned.dbName])
         : t.status.equals(TxStatus.confirmed.dbName);
+    return status & t.heldFundId.isNull();
   }
 
   /// Confirmed debit transactions posted directly against one category
@@ -849,6 +868,7 @@ class TransactionRepository {
             t.categoryId.equals(categoryId) &
             t.direction.equals(TxDirection.credit.name) &
             t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull() &
             t.transactedAt.isBiggerOrEqualValue(from) &
             t.transactedAt.isSmallerThanValue(to),
       );
@@ -873,6 +893,7 @@ class TransactionRepository {
             t.categoryId.isNotNull() &
             t.direction.equals(TxDirection.credit.name) &
             t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull() &
             t.transactedAt.isBiggerOrEqualValue(from) &
             t.transactedAt.isSmallerThanValue(to),
       )
@@ -932,6 +953,7 @@ class TransactionRepository {
             t.deletedAt.isNull() &
             t.direction.equals(TxDirection.credit.name) &
             t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull() &
             t.transactedAt.isBiggerOrEqualValue(from) &
             t.transactedAt.isSmallerThanValue(to),
       );
@@ -956,7 +978,8 @@ class TransactionRepository {
             t.status.isIn([
               TxStatus.confirmed.dbName,
               TxStatus.planned.dbName,
-            ]),
+            ]) &
+            t.heldFundId.isNull(),
       )
       ..groupBy([t.categoryId, t.direction, t.status]);
     return (await query.get())
@@ -982,7 +1005,8 @@ class TransactionRepository {
             t.deletedAt.isNull() &
             t.periodId.equals(periodId) &
             t.direction.equals(TxDirection.debit.name) &
-            t.status.equals(TxStatus.confirmed.dbName),
+            t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull(),
       );
     final row = await query.getSingle();
     return row.read(total) ?? 0;
@@ -1002,6 +1026,7 @@ class TransactionRepository {
             t.deletedAt.isNull() &
             t.direction.equals(TxDirection.debit.name) &
             t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull() &
             t.transactedAt.isBiggerOrEqualValue(from) &
             t.transactedAt.isSmallerThanValue(to),
       );
@@ -1029,7 +1054,8 @@ class TransactionRepository {
             t.deletedAt.isNull() &
             t.periodId.equals(periodId) &
             t.direction.equals(TxDirection.debit.name) &
-            t.status.equals(TxStatus.confirmed.dbName),
+            t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull(),
       );
     return query.watch().map((rows) {
       final byDay = <DateTime, int>{};
@@ -1135,6 +1161,7 @@ class TransactionRepository {
             t.deletedAt.isNull() &
             t.direction.equals(TxDirection.debit.name) &
             t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull() &
             t.transactedAt.isBiggerOrEqualValue(from) &
             t.transactedAt.isSmallerThanValue(to),
       )
@@ -1167,7 +1194,8 @@ class TransactionRepository {
             t.deletedAt.isNull() &
             t.periodId.equals(periodId) &
             t.direction.equals(TxDirection.debit.name) &
-            t.status.equals(TxStatus.confirmed.dbName),
+            t.status.equals(TxStatus.confirmed.dbName) &
+            t.heldFundId.isNull(),
       )
       ..groupBy([t.accountId])
       ..orderBy([OrderingTerm.desc(total)]);

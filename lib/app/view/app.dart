@@ -14,6 +14,7 @@ import 'package:intellispendiq/data/repositories/identity_repository.dart';
 import 'package:intellispendiq/data/repositories/label_repository.dart';
 import 'package:intellispendiq/data/repositories/license_repository.dart';
 import 'package:intellispendiq/data/repositories/fee_schedule_repository.dart';
+import 'package:intellispendiq/data/repositories/held_fund_repository.dart';
 import 'package:intellispendiq/data/repositories/overall_budget_repository.dart';
 import 'package:intellispendiq/data/repositories/nudge_settings_repository.dart';
 import 'package:intellispendiq/data/repositories/payee_repository.dart';
@@ -79,6 +80,9 @@ class App extends StatelessWidget {
         RepositoryProvider<LabelRepository>.value(value: services.labels),
         RepositoryProvider<SavingsGoalRepository>.value(
           value: services.savingsGoals,
+        ),
+        RepositoryProvider<HeldFundRepository>.value(
+          value: services.heldFunds,
         ),
         RepositoryProvider<WishlistRepository>.value(
           value: services.wishlist,

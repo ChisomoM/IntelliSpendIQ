@@ -11,6 +11,7 @@ import 'package:intellispendiq/data/repositories/budget_period_repository.dart';
 import 'package:intellispendiq/data/repositories/category_repository.dart';
 import 'package:intellispendiq/data/repositories/custom_sender_repository.dart';
 import 'package:intellispendiq/data/repositories/fee_schedule_repository.dart';
+import 'package:intellispendiq/data/repositories/held_fund_repository.dart';
 import 'package:intellispendiq/data/repositories/identity_repository.dart';
 import 'package:intellispendiq/data/repositories/label_repository.dart';
 import 'package:intellispendiq/data/repositories/license_repository.dart';
@@ -77,6 +78,7 @@ class AppServices {
     required this.customSenders,
     required this.merchantCategoryRules,
     required this.savingsGoals,
+    required this.heldFunds,
     required this.wishlist,
     required this.shoppingTrips,
     required this.categoryEnvelopes,
@@ -230,6 +232,11 @@ class AppServices {
       accounts: accounts,
       budgetPeriods: budgetPeriods,
     );
+    final heldFunds = HeldFundRepository(
+      db,
+      userId: userId,
+      transactions: transactions,
+    );
     final wishlist = WishlistRepository(
       db,
       userId: userId,
@@ -327,6 +334,7 @@ class AppServices {
       customSenders: customSenders,
       merchantCategoryRules: merchantCategoryRules,
       savingsGoals: savingsGoals,
+      heldFunds: heldFunds,
       wishlist: wishlist,
       shoppingTrips: shoppingTrips,
       categoryEnvelopes: categoryEnvelopes,
@@ -391,6 +399,7 @@ class AppServices {
   final CustomSenderRepository customSenders;
   final MerchantCategoryRuleRepository merchantCategoryRules;
   final SavingsGoalRepository savingsGoals;
+  final HeldFundRepository heldFunds;
   final WishlistRepository wishlist;
   final ShoppingTripRepository shoppingTrips;
   final CategoryEnvelopeService categoryEnvelopes;

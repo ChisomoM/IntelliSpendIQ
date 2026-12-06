@@ -125,6 +125,14 @@ class Transactions extends SyncedTable {
   /// only because rows created before this column existed may not have
   /// been backfilled yet.
   TextColumn get periodId => text().nullable()();
+
+  /// The [HeldFunds] row this transaction belongs to, when it is either
+  /// the receipt of money held for someone else or the settlement
+  /// paying it back. When set, every total/spend/income query across
+  /// the app must exclude it — see `TransactionRepository`'s aggregate
+  /// queries — so holding or returning someone else's money never
+  /// inflates the user's own income or spend.
+  TextColumn get heldFundId => text().nullable()();
 }
 
 /// A structured payee, selectable on the expense form as an
@@ -329,6 +337,51 @@ class SavingsGoalEntries extends SyncedTable {
   /// that leg moves no money of its own, [linkedTransactionId] already
   /// covers it.
   TextColumn get linkedTransferId => text().nullable()();
+}
+
+/// Money that arrived in one of the user's own accounts but isn't
+/// theirs — someone handed it over to hold or pass on. Unlike
+/// [SavingsGoals], no money actually moves: the cash stays exactly
+/// where it physically is, so [Accounts] balances stay honest. This is
+/// purely a liability ledger — see [HeldFundEntries] and
+/// [Transactions.heldFundId] for how a transaction is excluded from
+/// the user's own income/spend once it's tagged against one of these.
+@DataClassName('HeldFundRow')
+class HeldFunds extends SyncedTable {
+  /// Free text — who the money belongs to. No contacts integration.
+  TextColumn get personLabel => text()();
+
+  /// Which real account the money is physically sitting in (or, once
+  /// settled, was paid back out of).
+  TextColumn get accountId => text()();
+  TextColumn get note => text().nullable()();
+
+  /// `open` | `settled`.
+  TextColumn get status => text().withDefault(const Constant('open'))();
+}
+
+/// One movement against a [HeldFunds] row — money received on its
+/// behalf, or money returned. Kept separate from [Transactions] the
+/// same way [SavingsGoalEntries] is: "how much is still held" is
+/// always a sum over entries, never a mutable counter that could drift.
+@DataClassName('HeldFundEntryRow')
+@TableIndex(name: 'idx_held_fund_entry_fund', columns: {#heldFundId})
+class HeldFundEntries extends SyncedTable {
+  TextColumn get heldFundId => text()();
+
+  /// Absolute amount in ngwee; [kind] carries the direction.
+  IntColumn get amountMinor => integer()();
+
+  /// `received` | `returned`.
+  TextColumn get kind => text()();
+  TextColumn get transactedAt => text()();
+  TextColumn get note => text().nullable()();
+
+  /// The real [Transactions] row this entry corresponds to — the
+  /// inbound credit for a `received` entry, or the outbound debit for
+  /// a `returned` one — when the movement was captured as a real
+  /// transaction rather than handed over in cash.
+  TextColumn get linkedTransactionId => text().nullable()();
 }
 
 /// Something the user wants but hasn't committed to — no budget, no

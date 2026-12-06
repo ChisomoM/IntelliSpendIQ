@@ -192,6 +192,40 @@ enum GoalEntryKind {
       _names.entries.firstWhere((e) => e.value == name).key;
 }
 
+/// Lifecycle of a [HeldFund] — open while any of it is still owed back,
+/// settled once it's all been returned.
+enum HeldFundStatus {
+  open,
+  settled;
+
+  static const Map<HeldFundStatus, String> _names = {
+    open: 'open',
+    settled: 'settled',
+  };
+
+  String get dbName => _names[this]!;
+
+  static HeldFundStatus fromDbName(String name) =>
+      _names.entries.firstWhere((e) => e.value == name).key;
+}
+
+/// Which way money moved on a [HeldFundEntry]: `received` is money
+/// arriving that isn't the user's; `returned` is paying it back.
+enum HeldFundEntryKind {
+  received,
+  returned;
+
+  static const Map<HeldFundEntryKind, String> _names = {
+    received: 'received',
+    returned: 'returned',
+  };
+
+  String get dbName => _names[this]!;
+
+  static HeldFundEntryKind fromDbName(String name) =>
+      _names.entries.firstWhere((e) => e.value == name).key;
+}
+
 /// How successive budget periods are generated for a user.
 enum BudgetCadence {
   /// 1st of the month → 1st of next month (default).

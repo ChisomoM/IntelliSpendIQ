@@ -397,6 +397,9 @@ class PlanningRow extends StatelessWidget {
     this.shoppingActive = false,
     this.shoppingCartMinor = 0,
     this.onOpenShopping,
+    this.heldFundCount = 0,
+    this.heldFundRemainingMinor = 0,
+    this.onOpenHeldFunds,
     super.key,
   });
 
@@ -411,6 +414,14 @@ class PlanningRow extends StatelessWidget {
   final bool shoppingActive;
   final int shoppingCartMinor;
   final VoidCallback? onOpenShopping;
+
+  /// How much is currently held for others, and across how many open
+  /// funds. Left out entirely when [onOpenHeldFunds] is null — there's
+  /// nothing to invite someone to "start", since a held fund only ever
+  /// opens from an existing credit transaction.
+  final int heldFundCount;
+  final int heldFundRemainingMinor;
+  final VoidCallback? onOpenHeldFunds;
 
   @override
   Widget build(BuildContext context) {
@@ -464,6 +475,17 @@ class PlanningRow extends StatelessWidget {
                 ? '${Money.display(shoppingCartMinor)} in cart'
                 : 'Shop from your plan and wishlist',
             onTap: onOpenShopping!,
+          ),
+        ],
+        if (onOpenHeldFunds != null) ...[
+          const SizedBox(height: Space.x1),
+          _PlanningTile(
+            icon: AppIcons.savingsGoal,
+            label: 'Holding for others',
+            value: MoneyText(heldFundRemainingMinor, size: MoneySize.meta),
+            caption:
+                '$heldFundCount ${heldFundCount == 1 ? 'person' : 'people'}',
+            onTap: onOpenHeldFunds!,
           ),
         ],
       ],
@@ -766,6 +788,71 @@ class ReviewBanner extends StatelessWidget {
                     Text(
                       'Not counted in the figures above until you '
                       'confirm them',
+                      style: AppTypography.metadata(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.x1),
+              AppIcon(
+                AppIcons.chevronRight,
+                size: 20,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fires when an account's real balance has dropped below what's held
+/// in it for someone else — the moment spending has started eating
+/// into money that was never the user's. Absent entirely while every
+/// held fund's account still covers it.
+class HeldFundsDipBanner extends StatelessWidget {
+  const HeldFundsDipBanner({
+    required this.dipMinor,
+    required this.onTap,
+    super.key,
+  });
+
+  final int dipMinor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (dipMinor <= 0) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    final warning = AppColors.outflowD;
+
+    return Material(
+      color: warning.withValues(alpha: 0.10),
+      borderRadius: Radii.cardRadius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.cardPadding),
+          child: Row(
+            children: [
+              AppIcon(AppIcons.savingsGoal, color: warning),
+              const SizedBox(width: Space.x2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Using money held for someone else',
+                      style: AppTypography.rowTitle(color: colors.onSurface),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${Money.display(dipMinor)} more spent than what '
+                      'those accounts actually have of your own',
                       style: AppTypography.metadata(
                         color: colors.onSurfaceVariant,
                       ),

@@ -6,6 +6,7 @@ import 'package:intellispendiq/core/time.dart';
 import 'package:intellispendiq/data/repositories/account_repository.dart';
 import 'package:intellispendiq/data/repositories/budget_period_repository.dart';
 import 'package:intellispendiq/data/repositories/category_repository.dart';
+import 'package:intellispendiq/data/repositories/held_fund_repository.dart';
 import 'package:intellispendiq/data/repositories/raw_capture_repository.dart';
 import 'package:intellispendiq/data/repositories/savings_goal_repository.dart';
 import 'package:intellispendiq/data/repositories/transaction_repository.dart';
@@ -14,6 +15,8 @@ import 'package:intellispendiq/domain/models/account.dart';
 import 'package:intellispendiq/domain/models/budget_period.dart';
 import 'package:intellispendiq/domain/models/category.dart';
 import 'package:intellispendiq/domain/models/category_budget.dart';
+import 'package:intellispendiq/domain/models/enums.dart';
+import 'package:intellispendiq/domain/models/held_fund.dart';
 import 'package:intellispendiq/domain/models/savings_goal.dart';
 import 'package:intellispendiq/domain/models/transaction.dart';
 import 'package:intellispendiq/domain/models/wishlist_item.dart';
@@ -34,6 +37,7 @@ class DashboardCubit extends Cubit<DashboardState> {
     required AccountRepository accounts,
     required SavingsGoalRepository savingsGoals,
     required WishlistRepository wishlist,
+    required HeldFundRepository heldFunds,
     BudgetPeriod? initialPeriod,
   }) : _transactions = transactions,
        _categories = categories,
@@ -42,6 +46,7 @@ class DashboardCubit extends Cubit<DashboardState> {
        _accounts = accounts,
        _savingsGoals = savingsGoals,
        _wishlist = wishlist,
+       _heldFunds = heldFunds,
        super(DashboardState(budgetPeriod: initialPeriod));
 
   final TransactionRepository _transactions;
@@ -51,6 +56,7 @@ class DashboardCubit extends Cubit<DashboardState> {
   final AccountRepository _accounts;
   final SavingsGoalRepository _savingsGoals;
   final WishlistRepository _wishlist;
+  final HeldFundRepository _heldFunds;
   StreamSubscription<List<Category>>? _categoriesSubscription;
   StreamSubscription<List<CategoryBudget>>? _categoryBudgetSubscription;
   StreamSubscription<List<CategorySpend>>? _categorySpendSubscription;
@@ -63,6 +69,8 @@ class DashboardCubit extends Cubit<DashboardState> {
   StreamSubscription<List<SavingsGoal>>? _savingsGoalsSubscription;
   StreamSubscription<Map<String, int>>? _savingsGoalsSavedSubscription;
   StreamSubscription<List<WishlistItem>>? _wishlistSubscription;
+  StreamSubscription<List<HeldFund>>? _heldFundsSubscription;
+  StreamSubscription<Map<String, int>>? _heldFundsRemainingSubscription;
 
   /// How many categories the Top categories card shows.
   static const _topCategoryLimit = 4;
@@ -113,6 +121,15 @@ class DashboardCubit extends Cubit<DashboardState> {
     _wishlistSubscription = _wishlist.watchAll().listen(
       (rows) => emit(state.copyWith(wishlistItems: rows)),
     );
+
+    await _heldFundsSubscription?.cancel();
+    _heldFundsSubscription = _heldFunds.watchAll().listen(
+      (rows) => emit(state.copyWith(heldFunds: rows)),
+    );
+
+    await _heldFundsRemainingSubscription?.cancel();
+    _heldFundsRemainingSubscription = _heldFunds.watchRemainingByAccount()
+        .listen((remaining) => emit(state.copyWith(heldFundsRemaining: remaining)));
 
     await _reviewSubscription?.cancel();
     _reviewSubscription = _transactions.watchReviewCount().listen(
@@ -286,6 +303,8 @@ class DashboardCubit extends Cubit<DashboardState> {
     await _savingsGoalsSubscription?.cancel();
     await _savingsGoalsSavedSubscription?.cancel();
     await _wishlistSubscription?.cancel();
+    await _heldFundsSubscription?.cancel();
+    await _heldFundsRemainingSubscription?.cancel();
     return super.close();
   }
 }

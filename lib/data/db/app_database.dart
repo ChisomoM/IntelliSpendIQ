@@ -31,13 +31,15 @@ part 'app_database.g.dart';
     WishlistItemPhotos,
     ShoppingTrips,
     ShoppingTripItems,
+    HeldFunds,
+    HeldFundEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   /// Tells live queries to re-run after another engine wrote to the
   /// file.
@@ -176,6 +178,11 @@ ALTER TABLE monthly_incomes ADD COLUMN label TEXT NULL
           );
           await _createTableIfMissing(m, shoppingTrips);
           await _createTableIfMissing(m, shoppingTripItems);
+        }
+        if (from < 19) {
+          await _addColumnIfMissing(m, transactions, transactions.heldFundId);
+          await _createTableIfMissing(m, heldFunds);
+          await _createTableIfMissing(m, heldFundEntries);
         }
       });
     },

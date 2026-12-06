@@ -31,6 +31,7 @@ class Transaction extends Equatable {
     this.receiptPath,
     this.payeeId,
     this.periodId,
+    this.heldFundId,
   });
 
   final String id;
@@ -79,6 +80,14 @@ class Transaction extends Equatable {
   /// yet backfilled.
   final String? periodId;
 
+  /// The [HeldFund] this transaction belongs to, when it's either the
+  /// receipt of money held for someone else or the settlement paying
+  /// it back. Excluded from every income/spend total when set — see
+  /// `TransactionRepository`'s aggregate queries.
+  final String? heldFundId;
+
+  bool get isHeld => heldFundId != null;
+
   @override
   List<Object?> get props => [
     id,
@@ -102,5 +111,6 @@ class Transaction extends Equatable {
     receiptPath,
     payeeId,
     periodId,
+    heldFundId,
   ];
 }
